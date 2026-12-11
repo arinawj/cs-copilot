@@ -176,6 +176,7 @@
       switch (t.step) {
         case 'triage': return `<li class="ai"><b>판단(LLM)</b> ${esc(INTENT_LABEL[t.output.intent] || t.output.intent)} · ${esc(REL_LABEL[t.output.relation])} · 새 증빙 ${t.output.new_evidence ? '있음' : '없음'}</li>`;
         case 'state': return `<li class="code"><b>상태 계산(코드)</b> 같은 쟁점 ${t.output.claimCount}회차 → ${esc(STAGE_LABEL[t.output.stage])} · ${LANE_LABEL[t.output.lane]}</li>`;
+        case 'guard': return `<li class="code"><b>코드 보정</b> ${esc(t.note)}</li>`;
         case 'research_skipped': return `<li class="code"><b>조사 생략(코드 판단)</b> ${esc(t.reason)}</li>`;
         case 'tool': return `<li class="tool"><details><summary><b>도구 호출</b> <code>${esc(t.name)}(${esc(Object.values(t.input || {}).join(', '))})</code></summary><pre>${esc(JSON.stringify(t.output, null, 1))}</pre></details></li>`;
         case 'findings': return `<li class="ai"><b>조사 결과 제출</b> 사실 ${t.output.facts?.length || 0}건 · 미확인 ${t.output.unknowns?.length || 0}건</li>`;
