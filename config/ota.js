@@ -139,7 +139,8 @@ export default {
       id: 'C', customer: 'Emily Carter', lang: 'en', booking_id: 'TW-24C7715', topic: 'Flight cancelled',
       verified_facts: [],
       messages: [
-        { role: 'customer', text: 'Hi, I just got a message that my flight to Tokyo today got cancelled?? Booking TW-24C7715. Can I get a full refund or a new flight?' },
+        { role: 'customer', text: 'Hi, I just got a message that my flight to Tokyo today got cancelled?? Booking TW-24C7715. Can I get a full refund or a new flight?',
+          ko: '안녕하세요, 오늘 도쿄 가는 항공편이 취소됐다는 메시지를 방금 받았어요?? 예약번호 TW-24C7715입니다. 전액 환불이나 다른 항공편으로 받을 수 있나요?' },
       ],
       issue_log: [],
     },

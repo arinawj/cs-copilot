@@ -64,6 +64,9 @@
       if (c.version !== forVersion) return; // 그사이 새 메시지 → 버린다
       if (!res.ok) throw new Error(res.error || '실패');
       c.copilot = { status: 'ready', forVersion, resultVersion: forVersion, result: res, text: res.draft.full_text };
+      const lastCust = [...c.messages].reverse().find(m => m.role === 'customer');
+      if (lastCust && !lastCust.ko && res.triage.customer_message_ko) lastCust.ko = res.triage.customer_message_ko;
+      if (res.triage.language && res.triage.language !== 'ko') c.lang = res.triage.language;
       c.lane = res.state.lane;
       c.draftHistory.push({ label: opts.avoid?.length ? `다른 표현 ${c.draftHistory.length}` : '기본 추천', text: res.draft.full_text });
       stats.drafts++; stats.totalMs += res.timings.total; stats.caught += res.caught.length;
@@ -98,8 +101,8 @@
     requestCopilot(c);
   }
 
-  function agentSays(c, text, kind = '') {
-    c.messages.push({ role: 'agent', text, kind });
+  function agentSays(c, text, kind = '', ko = '') {
+    c.messages.push({ role: 'agent', text, kind, ko });
     c.awaiting = false;
     if (!kind) {
       const res = c.copilot?.result;
@@ -122,9 +125,9 @@
     const lang = c.copilot?.result?.triage?.language || c.lang || 'ko';
     const isNew = c.messages.filter(m => m.role === 'agent').length === 0;
     if (isNew && awaitingCount() >= D.congestionThreshold) {
-      return { kind: 'congestion', label: '혼잡 안내', text: D.congestion[lang] || D.congestion.ko, why: `응답 대기 상담 ${awaitingCount()}건 ≥ 기준 ${D.congestionThreshold}건` };
+      return { kind: 'congestion', label: '혼잡 안내', text: D.congestion[lang] || D.congestion.ko, ko: lang !== 'ko' ? D.congestion.ko : '', why: `응답 대기 상담 ${awaitingCount()}건 ≥ 기준 ${D.congestionThreshold}건` };
     }
-    return { kind: 'holding', label: '대기 안내', text: D.holding[lang] || D.holding.ko, why: '시스템 안내 형식 → 고객이 "네 기다릴게요"로 답하지 않게(타이머 재시작 방지)' };
+    return { kind: 'holding', label: '대기 안내', text: D.holding[lang] || D.holding.ko, ko: lang !== 'ko' ? D.holding.ko : '', why: '시스템 안내 형식 → 고객이 "네 기다릴게요"로 답하지 않게(타이머 재시작 방지)' };
   }
 
   // ── 렌더 ─────────────────────────────────
@@ -162,7 +165,7 @@
     const c = getConv(activeId);
     if (!c) { $('#chatHead').innerHTML = ''; $('#msgs').innerHTML = '<div class="empty">상담을 선택하세요</div>'; return; }
     $('#chatHead').innerHTML = `<h2>${esc(c.customer)}</h2><span class="sub">${esc(c.booking_id || 'ID 미확인')} · ${esc(c.topic)}</span>${c.lane ? `<span class="lane ${c.lane}">${LANE_LABEL[c.lane]}</span>` : ''}<span class="chip">${esc((c.lang || 'ko').toUpperCase())}</span>`;
-    $('#msgs').innerHTML = c.messages.map(m => `<div class="msg ${m.role} ${m.kind || ''}">${esc(m.text)}${m.kind ? `<span class="meta">${m.kind === 'holding' ? '대기 안내' : '혼잡 안내'}</span>` : ''}</div>`).join('');
+    $('#msgs').innerHTML = c.messages.map(m => `<div class="msg ${m.role} ${m.kind || ''}">${esc(m.text)}${m.ko ? `<span class="ko"><b>KO</b> ${esc(m.ko)}</span>` : ''}${m.kind ? `<span class="meta">${m.kind === 'holding' ? '대기 안내' : '혼잡 안내'}</span>` : ''}</div>`).join('');
     $('#msgs').scrollTop = $('#msgs').scrollHeight;
   }
 
@@ -245,7 +248,7 @@
           <div class="block"><b>본문·방어</b>${esc(d.defense)}</div>
         </div>
         <textarea id="draftText" ${stale ? 'disabled' : ''}>${esc(cp.text ?? d.full_text)}</textarea>
-        ${d.korean_translation ? `<div class="trans"><b>한국어 번역</b> ${esc(d.korean_translation)}</div>` : ''}
+        ${d.korean_translation ? `<div class="trans"><b>KO 한국어 번역</b><br>${esc(d.korean_translation)}</div>` : (res.triage.language && res.triage.language !== 'ko' ? '<div class="trans err">번역이 누락되었습니다. 다른 표현을 눌러 다시 생성하세요.</div>' : '')}
         <div class="actions">
           <button class="btn ok" id="approveBtn" ${stale || cp.status === 'loading' ? 'disabled' : ''}>승인 후 발송</button>
           <button class="btn ai sm" id="altBtn" ${stale || cp.status === 'loading' ? 'disabled' : ''}>${cp.status === 'loading' ? '<span class="spinner"></span> 생성 중' : '다른 표현'}</button>
@@ -276,13 +279,18 @@
 
     // 이벤트
     const qs = $('#quickSend');
-    if (qs) qs.onclick = () => agentSays(c, q.text, q.kind);
+    if (qs) qs.onclick = () => agentSays(c, q.text, q.kind, q.ko);
     const rb = $('#retryBtn');
     if (rb) rb.onclick = () => requestCopilot(c);
     const dt = $('#draftText');
     if (dt) dt.oninput = () => { c.copilot.text = dt.value; };
     const ab = $('#approveBtn');
-    if (ab) ab.onclick = () => { if (c.copilot.resultVersion !== c.version) return; agentSays(c, $('#draftText').value.trim()); };
+    if (ab) ab.onclick = () => {
+      if (c.copilot.resultVersion !== c.version) return;
+      const sent = $('#draftText').value.trim();
+      const tr = res.draft.korean_translation || '';
+      agentSays(c, sent, '', tr ? (sent === res.draft.full_text.trim() ? tr : tr + ' (※ 상담원 수정 전 초안 기준 번역)') : '');
+    };
     const alt = $('#altBtn');
     if (alt) alt.onclick = () => requestCopilot(c, { avoid: c.draftHistory.map(h => h.text), reuse: { triage: res.triage, findings: res.findings } });
     const cmp = $('#compareBtn');
