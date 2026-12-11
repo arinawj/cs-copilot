@@ -25,12 +25,15 @@
   <div class="top-actions">
     <button class="btn ghost" id="rulesBtn">현업 규칙 보기</button>
     <a class="btn ghost" href="/eval.html" target="_blank" rel="noopener">평가 기록</a>
+    <button class="btn ghost" id="saveBtn" hidden title="지금 화면의 상담·AI 분석을 고정 링크로 저장">기록 저장</button>
+    <button class="btn ghost" id="loadRoomBtn" hidden title="진행 중이던 상담방 대화를 방 코드로 다시 불러오기">방 불러오기</button>
     <button class="btn" id="liveBtn" hidden title="휴대폰으로 접속한 사람이 고객이 되어 채팅">＋ 실시간 고객(QR)</button>
     <button class="btn" id="incomingBtn">＋ 새 채팅 유입</button>
     <button class="btn ghost" id="resetBtn" title="처음 상태로">↺</button>
   </div>
 </header>
 
+<div id="sampleBar" hidden></div>
 <main class="layout">
   <aside class="list">
     <div class="list-head"><b>진행 중 상담</b><span id="listMeta"></span></div>
@@ -63,6 +66,15 @@
 <dialog id="rulesDlg">
   <div class="dlg-head"><b>현업 규칙 (프롬프트·검증에 그대로 들어가는 기준)</b><button class="btn ghost" onclick="rulesDlg.close()">닫기</button></div>
   <pre id="rulesText"></pre>
+</dialog>
+
+<dialog id="saveDlg">
+  <div class="dlg-head"><b>상담 기록 저장됨</b><button class="btn ghost" onclick="saveDlg.close()">닫기</button></div>
+  <div style="padding:16px;display:grid;gap:10px">
+    <p style="margin:0">이 링크로 열면 저장한 시점의 상담, AI 판단, 초안, 검증 반려, 작업 기록을 그대로 볼 수 있습니다. 링크는 만료되지 않습니다.</p>
+    <input id="saveLink" readonly onclick="this.select()" style="width:100%;border:1px solid #e4e7ec;border-radius:8px;padding:8px 10px">
+    <div class="actions"><button class="btn sm" id="saveCopy">주소 복사</button><a class="btn ghost sm" id="saveOpen" target="_blank" rel="noopener">새 창에서 열기</a></div>
+  </div>
 </dialog>
 
 <dialog id="qrDlg">

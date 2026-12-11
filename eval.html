@@ -40,7 +40,11 @@ const m = x => x ? `${x.pass}/${x.total}` : '–';
   let hist = [], latest = null;
   try { hist = await (await fetch('/results/history.json', { cache: 'no-store' })).json(); } catch {}
   try { latest = await (await fetch('/results/latest.json', { cache: 'no-store' })).json(); } catch {}
-  if (!hist.length) { app.innerHTML = '아직 실행 기록이 없습니다. GitHub Actions의 scheduled-eval 워크플로를 실행하세요.'; return; }
+  let samples = [];
+  try { const sj = await (await fetch('/api/sample?list=1', { cache: 'no-store' })).json(); if (sj.ok) samples = sj.items; } catch {}
+  const sampleHtml = samples.length ? `<h2>저장된 실제 사용 기록 (${samples.length}건)</h2><table><tr><th>저장 시각(KST)</th><th>제목</th><th>상담 수</th><th>AI 초안</th><th>승인 발송</th><th>열기</th></tr>` +
+    samples.map(x => `<tr><td>${kst(x.ts)}</td><td>${esc(x.title)}</td><td>${x.convs}</td><td>${x.drafts}</td><td>${x.sent}</td><td><a href="/?sample=${esc(x.id)}" target="_blank" rel="noopener">기록 보기</a></td></tr>`).join('') + `</table>` : '';
+  if (!hist.length) { app.className = ''; app.innerHTML = '<p class="muted">아직 자동 평가 실행 기록이 없습니다. GitHub Actions의 scheduled-eval 워크플로를 실행하세요.</p>' + sampleHtml; return; }
   const sched = hist.filter(h => h.trigger === 'schedule').length;
   let html = `<div class="kpis">
     <div class="kpi"><span class="muted">전체 실행</span><b>${hist.length}회</b><span class="muted">예약 실행 ${sched}회</span></div>
@@ -69,6 +73,7 @@ const m = x => x ? `${x.pass}/${x.total}` : '–';
   if (latest.holding?.length) html += `<h2>대기 안내: 현업 규칙 템플릿 vs 일반 LLM</h2><table><tr><th>고객 메시지</th><th>일반 LLM이 쓴 대기 안내</th><th>문제</th><th>현업 규칙 템플릿</th></tr>` +
     latest.holding.map(h => `<tr><td>${esc(h.customer)}</td><td>${esc(h.generic || h.error)}</td><td class="hit">${(h.generic_issues || []).map(esc).join('<br>')}</td><td>${esc(h.rule_template)}</td></tr>`).join('') + `</table>`;
 
+  html += sampleHtml;
   html += `<p class="muted" style="margin-top:20px">모든 고객·예약 데이터는 가상입니다. 정답 라벨은 tests/cases.json 에 있으며 모델 출력을 정답으로 쓰지 않습니다.</p>`;
   app.className = ''; app.innerHTML = html;
 })();

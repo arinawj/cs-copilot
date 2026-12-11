@@ -19,11 +19,18 @@
   let activeId = null;
   let stats = { drafts: 0, totalMs: 0, caught: 0, sent: 0, unedited: 0, holding: 0 };
   let liveN = 0;
+  let sampleMode = null;
 
   const params = new URLSearchParams(location.search);
   let domainId = params.get('domain') || 'ota';
 
   async function load() {
+    const sampleId = params.get('sample');
+    let sample = null;
+    if (sampleId) {
+      const sr = await fetch(`/api/sample?id=${sampleId}`).then(x => x.json()).catch(() => null);
+      if (sr?.ok) { sample = sr.data; domainId = sample.domain || domainId; }
+    }
     const r = await fetch(`/api/domain?id=${domainId}`);
     D = await r.json();
     $('#engine').textContent = D.engine === 'mock' ? '엔진: 모의 모드' : `엔진: ${D.engine}`;
@@ -37,7 +44,19 @@
     stats = { drafts: 0, totalMs: 0, caught: 0, sent: 0, unedited: 0, holding: 0 };
     $('#incomingBtn').disabled = !incoming.length;
     $('#liveBtn').hidden = !D.rooms;
+    $('#saveBtn').hidden = !D.rooms;
+    $('#loadRoomBtn').hidden = !D.rooms;
     liveN = 0;
+    if (sample) {
+      sampleMode = sample;
+      convs = sample.convs; incoming = []; stats = sample.stats || stats; activeId = sample.activeId || convs[0]?.id;
+      convs.forEach(c => { c.live = null; if (c.copilot?.status === 'loading') c.copilot.status = 'ready'; });
+      $('#incomingBtn').disabled = true;
+      $('#sampleBar').hidden = false;
+      $('#sampleBar').innerHTML = `<b>저장된 상담 기록</b> ${esc(sample.title || '')} · ${new Date(sample.savedAt).toLocaleString('ko-KR')} 저장 · 엔진 ${esc(sample.engine || '')} <a href="/">새 상담 시작 →</a>`;
+      renderAll();
+      return;
+    }
     renderAll();
     convs.filter(c => c.awaiting).forEach(c => requestCopilot(c));
   }
@@ -125,6 +144,9 @@
           if (!c.verified_facts.some(v => v.text === f.text)) c.verified_facts.push({ id: f.source, text: f.text, verified_by: '상담원 승인', verified_at: now });
         });
         c.todo = (res.findings.checklist || []).filter(x => x.status !== 'done').map(x => x.item);
+        // 처리 기록: 어떤 판단·검증을 거쳐 무엇을 보냈는지 남김(기록 저장 시 함께 보관)
+        const lastCust = [...c.messages].reverse().find(m => m.role === 'customer');
+        (c.history = c.history || []).push({ at: Date.now(), customer: lastCust?.text || '', sent: text, edited: text.trim() !== res.draft.full_text.trim(), result: res });
         stats.sent++;
         if (text.trim() === res.draft.full_text.trim()) stats.unedited++;
       }
@@ -149,6 +171,7 @@
 
   // ── 렌더 ─────────────────────────────────
   function timerInfo(c) {
+    if (sampleMode) return { cls: 'done', text: '기록', left: Infinity };
     if (!c.awaiting) return { cls: 'done', text: '응답함', left: Infinity };
     const left = Math.ceil(D.slaSeconds - (Date.now() - c.awaitingSince) / 1000);
     const cls = left <= 0 ? 'over' : left <= 10 ? 'low' : left <= 20 ? 'mid' : '';
@@ -318,6 +341,15 @@
       // 5. 작업 기록
       html += `<div class="card"><h3>⑤ 에이전트 작업 기록 <span class="tag">판단·도구·검증</span></h3>${traceHtml(res)}</div>`;
     }
+    if (c.history?.length) {
+      html += `<div class="card"><h3>처리 기록 <span class="tag">${c.history.length}건 · 판단→검증→승인</span></h3>${c.history.slice().reverse().map((h, i) => `
+        <details style="margin-bottom:6px"${i === 0 && !res ? ' open' : ''}><summary style="cursor:pointer;font-size:12.5px"><b>${new Date(h.at).toLocaleTimeString('ko-KR')}</b> · <span class="lane ${h.result.state.lane}">${LANE_LABEL[h.result.state.lane]}</span> ${esc(STAGE_LABEL[h.result.state.stage])} · 검증 반려 ${h.result.caught.length}회 · ${(h.result.timings.total / 1000).toFixed(1)}초${h.edited ? ' · 상담원 수정' : ''}</summary>
+          <div class="why"><b>고객</b> ${esc(h.customer)}</div>
+          <div class="why"><b>발송</b> ${esc(h.sent)}</div>
+          ${h.result.caught.map(k => `<div class="caught"><div class="vio">검증 담당이 반려한 초안</div>${k.violations.map(v => `<div>· ${esc(v.label)}: “${esc(v.quote)}”</div>`).join('')}<div class="rej">${esc(k.rejected)}</div></div>`).join('')}
+          <div style="margin-top:6px">${traceHtml(h.result)}</div>
+        </details>`).join('')}</div>`;
+    }
     el.innerHTML = html;
 
     // 이벤트
@@ -377,7 +409,38 @@
     $('#incomingBtn').disabled = !incoming.length;
     renderAll(); requestCopilot(c);
   };
-  $('#resetBtn').onclick = () => load();
+  $('#resetBtn').onclick = () => { if (sampleMode) { location.href = '/'; return; } load(); };
+
+  // ── 기록 저장 / 방 불러오기 ──────────────
+  $('#saveBtn').onclick = async () => {
+    const title = prompt('기록 제목 (예: 지인 테스트 - 결제 반복 분쟁)', `${D.name} 상담 기록`);
+    if (title === null) return;
+    const slim = r => r && ({ ...r, trace: r.trace.map(t => t.step === 'tool' ? { ...t, output: JSON.parse(JSON.stringify(t.output, (k, v) => typeof v === 'string' && v.length > 300 ? v.slice(0, 300) + '…' : v)) } : t) });
+    const strip = c => ({ ...c, compare: c.compare?.status === 'ready' ? c.compare : null, draftHistory: (c.draftHistory || []).slice(-5),
+      copilot: c.copilot ? { ...c.copilot, result: slim(c.copilot.result) } : null,
+      history: (c.history || []).slice(-30).map(h => ({ ...h, result: slim(h.result) })) });
+    const data = { domain: D.id, savedAt: Date.now(), title, engine: D.engine, activeId, stats, convs: convs.map(strip) };
+    const r = await fetch('/api/sample', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'save', title, data }) }).then(x => x.json()).catch(e => ({ error: e.message }));
+    if (!r.ok) { alert('저장 실패: ' + (r.error || '')); return; }
+    const url = `${location.origin}/?sample=${r.id}`;
+    $('#saveLink').value = url; $('#saveOpen').href = url;
+    $('#saveCopy').onclick = () => navigator.clipboard?.writeText(url);
+    $('#saveDlg').showModal();
+  };
+
+  $('#loadRoomBtn').onclick = async () => {
+    const code = (prompt('불러올 상담방 코드 6자리') || '').trim().toUpperCase();
+    if (!code) return;
+    const r = await fetch(`/api/room?room=${code}&since=0`, { cache: 'no-store' }).then(x => x.json()).catch(() => null);
+    if (!r?.ok) { alert('불러오기 실패: ' + (r?.error || '네트워크 오류')); return; }
+    liveN++;
+    const c = initConv({ id: `L${liveN}`, customer: `실시간 고객 ${liveN}`, lang: 'ko', booking_id: '', topic: `휴대폰 고객 · 방 ${code}(불러옴)`, verified_facts: [], issue_log: [],
+      messages: r.events.map(e => ({ role: e.from === 'customer' ? 'customer' : 'agent', text: e.text, kind: e.kind || '' })) }, Date.now());
+    c.live = code; c.roomSeen = r.n;
+    convs.push(c); activeId = c.id;
+    renderAll();
+    if (c.awaiting) requestCopilot(c);
+  };
 
   // ── 실시간 고객 상담방 ──────────────────
   $('#liveBtn').onclick = async () => {
