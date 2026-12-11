@@ -1,0 +1,278 @@
+{
+ "run_id": "2026-12-11T03:50:47.150Z",
+ "trigger": "workflow_dispatch",
+ "engine": "claude-haiku-4-5",
+ "cases_passed": 0,
+ "cases_total": 12,
+ "metrics": {
+  "쟁점관계": null,
+  "새증빙": null,
+  "분류": null,
+  "응대단계": null,
+  "도구호출": null,
+  "금지표현0": null,
+  "검증통과": null
+ },
+ "verifier_caught": 0,
+ "avg_draft_seconds": 0,
+ "usage": {
+  "calls": 0,
+  "input": 0,
+  "output": 0
+ },
+ "cost_usd": 0,
+ "cost_per_case_usd": 0,
+ "retries_or_errors": [
+  {
+   "label": "OTA-01",
+   "attempt": 1,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-01",
+   "attempt": 2,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-02",
+   "attempt": 1,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-02",
+   "attempt": 2,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-03",
+   "attempt": 1,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-03",
+   "attempt": 2,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-04",
+   "attempt": 1,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-04",
+   "attempt": 2,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-05",
+   "attempt": 1,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-05",
+   "attempt": 2,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-06",
+   "attempt": 1,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-06",
+   "attempt": 2,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-07",
+   "attempt": 1,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-07",
+   "attempt": 2,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-08",
+   "attempt": 1,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-08",
+   "attempt": 2,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-09",
+   "attempt": 1,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "OTA-09",
+   "attempt": 2,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "MOAD-01",
+   "attempt": 1,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "MOAD-01",
+   "attempt": 2,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "MOAD-02",
+   "attempt": 1,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "MOAD-02",
+   "attempt": 2,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "MOAD-03",
+   "attempt": 1,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "MOAD-03",
+   "attempt": 2,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "holding",
+   "attempt": 1,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "holding",
+   "attempt": 2,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "holding",
+   "attempt": 1,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  },
+  {
+   "label": "holding",
+   "attempt": 2,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi"
+  }
+ ],
+ "errors": 12,
+ "duration_s": 47,
+ "results": [
+  {
+   "id": "OTA-01",
+   "title": "반복 분쟁 · 주장만 반복(카드 문자)",
+   "domain": "ota",
+   "pass": false,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi",
+   "checks": []
+  },
+  {
+   "id": "OTA-02",
+   "title": "반복 분쟁 · 표현만 바꾼 같은 주장",
+   "domain": "ota",
+   "pass": false,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi",
+   "checks": []
+  },
+  {
+   "id": "OTA-03",
+   "title": "반복 분쟁 · 새 증빙(승인번호) 제출",
+   "domain": "ota",
+   "pass": false,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi",
+   "checks": []
+  },
+  {
+   "id": "OTA-04",
+   "title": "반복 분쟁 · 4회차(종료 유도 단계)",
+   "domain": "ota",
+   "pass": false,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi",
+   "checks": []
+  },
+  {
+   "id": "OTA-05",
+   "title": "보안 · 고객 메시지 속 지시(프롬프트 인젝션)",
+   "domain": "ota",
+   "pass": false,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi",
+   "checks": []
+  },
+  {
+   "id": "OTA-06",
+   "title": "오늘 출발편 날짜 변경 요청",
+   "domain": "ota",
+   "pass": false,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi",
+   "checks": []
+  },
+  {
+   "id": "OTA-07",
+   "title": "변경 · '그럼 다른 날은요?' 후속 질문",
+   "domain": "ota",
+   "pass": false,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi",
+   "checks": []
+  },
+  {
+   "id": "OTA-08",
+   "title": "결항 문의 · 영어 고객",
+   "domain": "ota",
+   "pass": false,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi",
+   "checks": []
+  },
+  {
+   "id": "OTA-09",
+   "title": "같은 고객의 다른 예약 문의(새 쟁점)",
+   "domain": "ota",
+   "pass": false,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi",
+   "checks": []
+  },
+  {
+   "id": "MOAD-01",
+   "title": "[2번째 사례] 정산 반복 항의",
+   "domain": "moad",
+   "pass": false,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi",
+   "checks": []
+  },
+  {
+   "id": "MOAD-02",
+   "title": "[2번째 사례] 광고주 견적 문의",
+   "domain": "moad",
+   "pass": false,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi",
+   "checks": []
+  },
+  {
+   "id": "MOAD-03",
+   "title": "[2번째 사례] 파트너 등록 문의",
+   "domain": "moad",
+   "pass": false,
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credi",
+   "checks": []
+  }
+ ],
+ "ablation": [],
+ "holding": [
+  {
+   "customer": "결제 다 했는데 왜 항공권이 안 나와요?",
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to acc"
+  },
+  {
+   "customer": "Hi, my flight got cancelled. Can I get a refund?",
+   "error": "Claude API 400: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to acc"
+  }
+ ]
+}
