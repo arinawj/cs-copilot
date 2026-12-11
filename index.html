@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS Copilot · 상담원 옆의 AI 대리 작문 에이전트</title>
+<meta name="description" content="동시 상담 중 반복·소모형 응대를 AI가 옆에서 대신 써 주는 상담원 협업 에이전트 (가상 데이터 시연판)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">CS</span>
+    <div><b>CS Copilot</b><small id="brandSub">상담원 옆에서 대신 쓰는 AI</small></div>
+  </div>
+  <div class="top-mid">
+    <label class="sel" title="사례 전환(설정 파일만 교체)">
+      <select id="domainSel"></select>
+    </label>
+    <span class="pill" id="engine">엔진 확인 중</span>
+    <span class="pill ghost" title="모든 고객·예약·항공편 정보는 가상 데이터입니다">가상 데이터</span>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="top-actions">
+    <button class="btn ghost" id="rulesBtn">현업 규칙 보기</button>
+    <a class="btn ghost" href="/eval.html" target="_blank" rel="noopener">평가 기록</a>
+    <button class="btn" id="incomingBtn">＋ 새 채팅 유입</button>
+    <button class="btn ghost" id="resetBtn" title="처음 상태로">↺</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="list">
+    <div class="list-head"><b>진행 중 상담</b><span id="listMeta"></span></div>
+    <div id="convList"></div>
+    <div class="legend">
+      <div><span class="lane DRAINING">소모형</span> 새 증빙 없이 같은 주장 반복 → AI가 대신 응대</div>
+      <div><span class="lane PRIORITY">우선</span> 출발 임박·결항·새 증빙 → 상담원 집중</div>
+      <div><span class="timer-dot"></span> 숫자 = 첫 반응까지 남은 초</div>
+    </div>
+  </aside>
+
+  <section class="chat">
+    <div class="chat-head" id="chatHead"></div>
+    <div class="msgs" id="msgs"></div>
+    <div class="composer">
+      <textarea id="agentInput" rows="2" placeholder="상담원 직접 입력 (승인된 초안은 오른쪽에서 바로 발송)"></textarea>
+      <button class="btn" id="agentSend">상담원 발송</button>
+    </div>
+    <div class="customer-sim">
+      <span class="sim-tag">고객 역할 · 시연용</span>
+      <input id="custInput" placeholder="고객 메시지를 입력해 보세요 (예: 아니 결제했다고요 왜 자꾸 같은 말만 해요)">
+      <button class="btn ghost" id="custSend">고객으로 보내기</button>
+    </div>
+  </section>
+
+  <aside class="copilot" id="copilot"></aside>
+</main>
+
+<dialog id="rulesDlg">
+  <div class="dlg-head"><b>현업 규칙 (프롬프트·검증에 그대로 들어가는 기준)</b><button class="btn ghost" onclick="rulesDlg.close()">닫기</button></div>
+  <pre id="rulesText"></pre>
+</dialog>
+
+<script src="/app.js"></script>
+</body>
+</html>

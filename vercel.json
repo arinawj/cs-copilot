@@ -1,0 +1,9 @@
+{
+  "functions": {
+    "api/copilot.js": { "maxDuration": 60 },
+    "api/domain.js": { "maxDuration": 10 }
+  },
+  "headers": [
+    { "source": "/results/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }
+  ]
+}

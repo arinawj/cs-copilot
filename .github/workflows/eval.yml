@@ -1,0 +1,41 @@
+name: scheduled-eval
+
+on:
+  schedule:
+    - cron: '17 */4 * * *'   # 4시간마다(UTC). 발표 후에는 '17 12 * * *'(매일 21:17 KST)로 바꿔 비용 절감
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scheduled-eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run evaluation
+        id: run
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
+        run: node scripts/eval.mjs
+        continue-on-error: true
+      - name: Commit results (실패해도 기록은 남김)
+        run: |
+          git config user.name "cs-copilot-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add results/
+          git commit -m "eval: scheduled run $(date -u +%Y-%m-%dT%H:%MZ)" || echo "no changes"
+          git pull --rebase || true
+          git push
+      - name: Fail job if evaluation errored (GitHub가 실패 알림 메일 발송)
+        if: steps.run.outcome == 'failure'
+        run: exit 1
