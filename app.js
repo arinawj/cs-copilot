@@ -87,7 +87,8 @@
       if (!res.ok) throw new Error(res.error || '실패');
       c.copilot = { status: 'ready', forVersion, resultVersion: forVersion, result: res, text: res.draft.full_text };
       const lastCust = [...c.messages].reverse().find(m => m.role === 'customer');
-      if (lastCust && !lastCust.ko && res.triage.customer_message_ko) lastCust.ko = res.triage.customer_message_ko;
+      const isForeign = res.triage.language && res.triage.language !== 'ko';
+      if (lastCust && !lastCust.ko && isForeign && res.triage.customer_message_ko && res.triage.customer_message_ko.trim() !== lastCust.text.trim()) lastCust.ko = res.triage.customer_message_ko;
       if (res.triage.language && res.triage.language !== 'ko') c.lang = res.triage.language;
       if (!c.booking_id && res.record_id) c.booking_id = res.record_id;
       if (res.status === 'NO_REPLY') { c.copilot.text = ''; }
@@ -140,8 +141,15 @@
         c.issue_log.push(res.issue_entry);
         // 상담원이 승인해 보낸 조사 결과는 '검증된 사실'로 확정 → 다음 반복 때 재조회 생략
         const now = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-        (res.findings.facts || []).forEach(f => {
-          if (!c.verified_facts.some(v => v.text === f.text)) c.verified_facts.push({ id: f.source, text: f.text, verified_by: '상담원 승인', verified_at: now });
+        // 도구 조회로 확인된 출처만 확정(고객 진술·추정은 검증된 사실로 올리지 않음)
+        const toolSources = new Set();
+        res.trace.filter(t => t.step === 'tool').forEach(t => {
+          const o = t.output || {};
+          if (o.source) toolSources.add(String(o.source));
+          (o.results || []).forEach(x => x.source && toolSources.add(String(x.source)));
+        });
+        (res.findings.facts || []).filter(f => toolSources.has(String(f.source))).forEach(f => {
+          if (!c.verified_facts.some(v => v.text === f.text)) c.verified_facts.push({ id: f.source, text: f.text, verified_by: '도구 조회 + 상담원 승인', verified_at: now });
         });
         c.todo = (res.findings.checklist || []).filter(x => x.status !== 'done').map(x => x.item);
         // 처리 기록: 어떤 판단·검증을 거쳐 무엇을 보냈는지 남김(기록 저장 시 함께 보관)
