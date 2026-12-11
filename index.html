@@ -25,6 +25,7 @@
   <div class="top-actions">
     <button class="btn ghost" id="rulesBtn">현업 규칙 보기</button>
     <a class="btn ghost" href="/eval.html" target="_blank" rel="noopener">평가 기록</a>
+    <button class="btn" id="liveBtn" hidden title="휴대폰으로 접속한 사람이 고객이 되어 채팅">＋ 실시간 고객(QR)</button>
     <button class="btn" id="incomingBtn">＋ 새 채팅 유입</button>
     <button class="btn ghost" id="resetBtn" title="처음 상태로">↺</button>
   </div>
@@ -43,6 +44,7 @@
 
   <section class="chat">
     <div class="chat-head" id="chatHead"></div>
+    <div id="recap"></div>
     <div class="msgs" id="msgs"></div>
     <div class="composer">
       <textarea id="agentInput" rows="2" placeholder="상담원 직접 입력 (승인된 초안은 오른쪽에서 바로 발송)"></textarea>
@@ -63,6 +65,20 @@
   <pre id="rulesText"></pre>
 </dialog>
 
+<dialog id="qrDlg">
+  <div class="dlg-head"><b>실시간 고객 상담방</b><button class="btn ghost" onclick="qrDlg.close()">닫기</button></div>
+  <div class="qr-body">
+    <div id="qrBox"></div>
+    <div>
+      <p>휴대폰 카메라로 QR을 찍거나 아래 주소로 들어가면 <b>고객 채팅 화면</b>이 열립니다. 고객이 보낸 메시지는 왼쪽 상담 목록에 실시간으로 들어옵니다.</p>
+      <p class="room-code">방 코드 <b id="qrCode"></b></p>
+      <input id="qrLink" readonly onclick="this.select()">
+      <div class="actions"><button class="btn sm" id="qrCopy">주소 복사</button><a class="btn ghost sm" id="qrOpen" target="_blank" rel="noopener">새 창에서 고객 화면 열기</a></div>
+    </div>
+  </div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

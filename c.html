@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>트래블윙 고객센터 채팅 (시연용)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;background:#eef1f6;color:#15181e;display:flex;flex-direction:column;font-size:15px}
+  header{background:#3b5bdb;color:#fff;padding:12px 16px}
+  header b{display:block;font-size:16px}
+  header small{opacity:.85;font-size:12px}
+  .hint{margin:10px 12px 0;background:#fff;border:1px dashed #b4c3ff;border-radius:10px;padding:9px 11px;font-size:12.5px;color:#475467}
+  .hint b{color:#3b5bdb}
+  .hint code{background:#eef2ff;border-radius:4px;padding:1px 4px;font-size:12px}
+  #msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .m{max-width:82%;padding:9px 12px;border-radius:14px;white-space:pre-wrap;word-break:break-word;line-height:1.45}
+  .m.customer{align-self:flex-end;background:#3b5bdb;color:#fff;border-bottom-right-radius:4px}
+  .m.agent{align-self:flex-start;background:#fff;border:1px solid #e4e7ec;border-bottom-left-radius:4px}
+  .m.agent.holding,.m.agent.congestion{background:transparent;border:0;color:#667085;font-size:13px;align-self:center;text-align:center}
+  .sys{align-self:center;color:#98a2b3;font-size:12px}
+  form{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e4e7ec}
+  input{flex:1;border:1px solid #d0d5dd;border-radius:20px;padding:10px 14px;font:inherit}
+  button{border:0;border-radius:20px;background:#3b5bdb;color:#fff;font-weight:700;padding:0 16px;font:inherit}
+  .err{color:#b42318;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<header><b>트래블윙 고객센터</b><small>시연용 가상 고객센터 · 실제 예약·결제와 무관합니다</small></header>
+<div class="hint">고객이 되어 자유롭게 문의해 보세요. 시연용 예약번호: <code>TW-24A8810</code> 결제했는데 발권 안 됨 · <code>TW-24B3302</code> 오늘 제주행 날짜 변경 · <code>TW-24C7715</code> 도쿄행 결항. <b>같은 주장을 여러 번 우겨 보셔도 됩니다.</b> 개인정보는 입력하지 마세요.</div>
+<div id="msgs"><div class="sys">상담방에 연결 중…</div></div>
+<form id="f"><input id="t" maxlength="600" placeholder="메시지를 입력하세요" autocomplete="off"><button>보내기</button></form>
+<script>
+(() => {
+  const room = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+  const box = document.getElementById('msgs');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let n = 0, events = [], busy = false;
+  function render() {
+    box.innerHTML = '<div class="sys">상담이 연결되었습니다</div>' + events.map(e => `<div class="m ${e.from} ${esc(e.kind)}">${esc(e.text)}</div>`).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+  async function poll() {
+    if (busy || document.hidden) return;
+    busy = true;
+    try {
+      const r = await fetch(`/api/room?room=${room}&since=${n}`, { cache: 'no-store' });
+      const j = await r.json();
+      if (!j.ok) { box.innerHTML = `<div class="err">${esc(j.error === 'storage_not_configured' ? '상담방 기능이 아직 설정되지 않았습니다' : j.error)}</div>`; return; }
+      if (j.events.length) { events.push(...j.events); n = j.n; render(); }
+      else if (n === 0) render();
+    } catch {} finally { busy = false; }
+  }
+  document.getElementById('f').onsubmit = async e => {
+    e.preventDefault();
+    const t = document.getElementById('t'); const text = t.value.trim();
+    if (!text) return; t.value = '';
+    await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'send', room, from: 'customer', text }) });
+    poll();
+  };
+  if (!/^[A-Z0-9]{6}$/.test(room)) { box.innerHTML = '<div class="err">상담방 코드가 올바르지 않습니다</div>'; return; }
+  poll(); setInterval(poll, 2000);
+})();
+</script>
+</body>
+</html>

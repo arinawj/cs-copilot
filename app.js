@@ -18,6 +18,7 @@
   let incoming = [];
   let activeId = null;
   let stats = { drafts: 0, totalMs: 0, caught: 0, sent: 0, unedited: 0, holding: 0 };
+  let liveN = 0;
 
   const params = new URLSearchParams(location.search);
   let domainId = params.get('domain') || 'ota';
@@ -35,6 +36,8 @@
     activeId = convs[0]?.id;
     stats = { drafts: 0, totalMs: 0, caught: 0, sent: 0, unedited: 0, holding: 0 };
     $('#incomingBtn').disabled = !incoming.length;
+    $('#liveBtn').hidden = !D.rooms;
+    liveN = 0;
     renderAll();
     convs.filter(c => c.awaiting).forEach(c => requestCopilot(c));
   }
@@ -67,8 +70,10 @@
       const lastCust = [...c.messages].reverse().find(m => m.role === 'customer');
       if (lastCust && !lastCust.ko && res.triage.customer_message_ko) lastCust.ko = res.triage.customer_message_ko;
       if (res.triage.language && res.triage.language !== 'ko') c.lang = res.triage.language;
+      if (!c.booking_id && res.record_id) c.booking_id = res.record_id;
+      if (res.status === 'NO_REPLY') { c.copilot.text = ''; }
       c.lane = res.state.lane;
-      c.draftHistory.push({ label: opts.avoid?.length ? `다른 표현 ${c.draftHistory.length}` : '기본 추천', text: res.draft.full_text });
+      if (res.status !== 'NO_REPLY') c.draftHistory.push({ label: opts.avoid?.length ? `다른 표현 ${c.draftHistory.length}` : '기본 추천', text: res.draft.full_text });
       stats.drafts++; stats.totalMs += res.timings.total; stats.caught += res.caught.length;
     } catch (e) {
       if (c.version !== forVersion) return;
@@ -101,13 +106,25 @@
     requestCopilot(c);
   }
 
+  function relay(c, from, text, kind = '') {
+    if (!c.live) return Promise.resolve();
+    return fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'send', room: c.live, from, text, kind }) }).catch(() => {});
+  }
+
   function agentSays(c, text, kind = '', ko = '') {
     c.messages.push({ role: 'agent', text, kind, ko });
     c.awaiting = false;
+    relay(c, 'agent', text, kind);
     if (!kind) {
       const res = c.copilot?.result;
-      if (res && c.copilot.resultVersion === c.version) {
+      if (res && c.copilot.resultVersion === c.version && res.issue_entry) {
         c.issue_log.push(res.issue_entry);
+        // 상담원이 승인해 보낸 조사 결과는 '검증된 사실'로 확정 → 다음 반복 때 재조회 생략
+        const now = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+        (res.findings.facts || []).forEach(f => {
+          if (!c.verified_facts.some(v => v.text === f.text)) c.verified_facts.push({ id: f.source, text: f.text, verified_by: '상담원 승인', verified_at: now });
+        });
+        c.todo = (res.findings.checklist || []).filter(x => x.status !== 'done').map(x => x.item);
         stats.sent++;
         if (text.trim() === res.draft.full_text.trim()) stats.unedited++;
       }
@@ -153,7 +170,7 @@
       const t = timerInfo(c);
       const loading = c.copilot?.status === 'loading';
       return `<div class="conv ${c.id === activeId ? 'active' : ''}" data-id="${c.id}">
-        <div class="row"><span class="name">${esc(c.id)} · ${esc(c.customer)}</span><span class="timer ${t.cls}" data-timer="${c.id}">${t.text}</span></div>
+        <div class="row"><span class="name">${c.live ? '<span class="live-dot"></span>' : ''}${esc(c.id)} · ${esc(c.customer)}</span><span class="timer ${t.cls}" data-timer="${c.id}">${t.text}</span></div>
         <div class="topic">${esc(c.topic)}</div>
         <div class="chips">${c.lane ? `<span class="lane ${c.lane}">${LANE_LABEL[c.lane]}</span>` : ''}<span class="chip">${esc((c.lang || 'ko').toUpperCase())}</span>${loading ? '<span class="chip">AI 준비 중…</span>' : c.copilot?.status === 'ready' ? '<span class="chip" style="background:#f4f0ff;color:#6941c6">초안 준비됨</span>' : ''}</div>
       </div>`;
@@ -167,6 +184,23 @@
     $('#chatHead').innerHTML = `<h2>${esc(c.customer)}</h2><span class="sub">${esc(c.booking_id || 'ID 미확인')} · ${esc(c.topic)}</span>${c.lane ? `<span class="lane ${c.lane}">${LANE_LABEL[c.lane]}</span>` : ''}<span class="chip">${esc((c.lang || 'ko').toUpperCase())}</span>`;
     $('#msgs').innerHTML = c.messages.map(m => `<div class="msg ${m.role} ${m.kind || ''}">${esc(m.text)}${m.ko ? `<span class="ko"><b>KO</b> ${esc(m.ko)}</span>` : ''}${m.kind ? `<span class="meta">${m.kind === 'holding' ? '대기 안내' : '혼잡 안내'}</span>` : ''}</div>`).join('');
     $('#msgs').scrollTop = $('#msgs').scrollHeight;
+    renderRecap(c);
+  }
+
+  // 다른 상담 하다 돌아왔을 때: 다시 읽지 않아도 되게 한 줄 요약(코드 계산, LLM 호출 없음)
+  function renderRecap(c) {
+    const answers = c.messages.filter(m => m.role === 'agent' && !m.kind);
+    if (!answers.length) { $('#recap').innerHTML = ''; return; }
+    const last = answers[answers.length - 1];
+    const lastKey = c.issue_log[c.issue_log.length - 1]?.issue_key;
+    const claims = lastKey ? c.issue_log.filter(x => x.issue_key === lastKey).length : 0;
+    const pending = c.messages.length && c.messages[c.messages.length - 1].role === 'customer';
+    $('#recap').innerHTML = `<div class="recap">
+      <div><span class="rk">마지막 안내</span>${esc(last.text.length > 90 ? last.text.slice(0, 90) + '…' : last.text)}</div>
+      <div><span class="rk">반복</span>${claims ? `같은 쟁점 고객 ${claims}회 · 상담원 안내 ${answers.length}회` : `상담원 안내 ${answers.length}회`} · 확인된 사실 ${c.verified_facts.length}건</div>
+      ${c.todo?.length ? `<div><span class="rk">남은 할 일</span>${c.todo.map(esc).join(' / ')}</div>` : ''}
+      ${pending ? '<div><span class="rk">지금</span>고객 새 메시지에 답변 대기 중</div>' : ''}
+    </div>`;
   }
 
   function renderStats() {
@@ -179,6 +213,7 @@
       switch (t.step) {
         case 'triage': return `<li class="ai"><b>판단(LLM)</b> ${esc(INTENT_LABEL[t.output.intent] || t.output.intent)} · ${esc(REL_LABEL[t.output.relation])} · 새 증빙 ${t.output.new_evidence ? '있음' : '없음'}</li>`;
         case 'state': return `<li class="code"><b>상태 계산(코드)</b> 같은 쟁점 ${t.output.claimCount}회차 → ${esc(STAGE_LABEL[t.output.stage])} · ${LANE_LABEL[t.output.lane]}</li>`;
+        case 'ack': return `<li class="code"><b>단순 응답 판단</b> ${esc(t.note)}</li>`;
         case 'guard': return `<li class="code"><b>코드 보정</b> ${esc(t.note)}</li>`;
         case 'research_skipped': return `<li class="code"><b>조사 생략(코드 판단)</b> ${esc(t.reason)}</li>`;
         case 'tool': return `<li class="tool"><details><summary><b>도구 호출</b> <code>${esc(t.name)}(${esc(Object.values(t.input || {}).join(', '))})</code></summary><pre>${esc(JSON.stringify(t.output, null, 1))}</pre></details></li>`;
@@ -206,7 +241,7 @@
 
     const cp = c.copilot;
     if (!cp) {
-      html += `<div class="card"><div class="muted">고객의 새 메시지가 오면 AI가 판단·조사·초안을 준비합니다.</div></div>`;
+      html += `<div class="card"><div class="muted">${c.live ? `실시간 상담방 <b>${esc(c.live)}</b> · 고객 메시지를 기다리는 중 <button class="btn ghost sm" id="reQr">QR 다시 보기</button>` : '고객의 새 메시지가 오면 AI가 판단·조사·초안을 준비합니다.'}</div></div>`;
     } else if (cp.status === 'loading' && !cp.result) {
       html += `<div class="card"><div class="loading"><span class="spinner"></span>판단 → 조사(도구 호출) → 작성 → 검증 중…</div><div class="muted" style="margin-top:6px">그사이 왼쪽에서 다른 상담을 처리하세요.</div></div>`;
     } else if (cp.status === 'error') {
@@ -240,6 +275,14 @@
 
       // 4. 초안
       const d = res.draft;
+      if (res.status === 'NO_REPLY') {
+        html += `<div class="card"><h3>④ 답변 불필요 <span class="verdict PASS">초안 생략</span></h3><div class="muted" style="font-size:13px">고객이 새 요구 없이 응답만 했습니다("네 기다릴게요" 등). 여기에 답장하면 대화가 다시 이어지므로 답하지 않고 기존 확인을 계속합니다.</div><div class="actions"><button class="btn sm" id="noReplyBtn">답변 불필요로 처리</button></div></div>`;
+        html += `<div class="card"><h3>⑤ 에이전트 작업 기록 <span class="tag">판단·도구·검증</span></h3>${traceHtml(res)}</div>`;
+        el.innerHTML = html;
+        const nb = $('#noReplyBtn'); if (nb) nb.onclick = () => { c.awaiting = false; c.copilot = null; renderAll(); };
+        const qb = $('#quickSend'); if (qb) qb.onclick = () => agentSays(c, q.text, q.kind, q.ko);
+        return;
+      }
       html += `<div class="card draft ${stale ? 'stale' : ''}"><h3>④ 답변 초안 <span class="verdict ${res.status === 'READY_FOR_REVIEW' ? 'PASS' : 'NEEDS_AGENT'}">${res.status === 'READY_FOR_REVIEW' ? '검증 통과' : '상담원 확인 필요'}</span></h3>
         ${stale ? `<div class="err" style="margin-bottom:6px">새 고객 메시지가 와서 이 초안은 무효입니다(승인 불가). ${cp.status === 'loading' ? '<span class="spinner" style="display:inline-block;vertical-align:middle"></span> 새 초안 준비 중…' : ''}</div>` : ''}
         <div class="blocks">
@@ -250,7 +293,7 @@
         <textarea id="draftText" ${stale ? 'disabled' : ''}>${esc(cp.text ?? d.full_text)}</textarea>
         ${d.korean_translation ? `<div class="trans"><b>KO 한국어 번역</b><br>${esc(d.korean_translation)}</div>` : (res.triage.language && res.triage.language !== 'ko' ? '<div class="trans err">번역이 누락되었습니다. 다른 표현을 눌러 다시 생성하세요.</div>' : '')}
         <div class="actions">
-          <button class="btn ok" id="approveBtn" ${stale || cp.status === 'loading' ? 'disabled' : ''}>승인 후 발송</button>
+          <button class="btn ok" id="approveBtn" ${stale || cp.status === 'loading' ? 'disabled' : ''}>승인 후 발송<span class="kbd">Ctrl+Enter</span></button>
           <button class="btn ai sm" id="altBtn" ${stale || cp.status === 'loading' ? 'disabled' : ''}>${cp.status === 'loading' ? '<span class="spinner"></span> 생성 중' : '다른 표현'}</button>
           <button class="btn ghost sm" id="compareBtn" ${stale || cp.status === 'loading' ? 'disabled' : ''}>규칙 없이 비교</button>
         </div>
@@ -278,6 +321,10 @@
     el.innerHTML = html;
 
     // 이벤트
+    const rq = $('#reQr');
+    if (rq) rq.onclick = () => showQr(c.live);
+    const nr = $('#noReplyBtn');
+    if (nr) nr.onclick = () => { c.awaiting = false; c.copilot = null; renderAll(); };
     const qs = $('#quickSend');
     if (qs) qs.onclick = () => agentSays(c, q.text, q.kind, q.ko);
     const rb = $('#retryBtn');
@@ -312,9 +359,10 @@
   }, 500);
 
   // ── 입력 ─────────────────────────────────
-  $('#custSend').onclick = () => {
+  $('#custSend').onclick = async () => {
     const v = $('#custInput').value.trim(); const c = getConv(activeId);
-    if (!v || !c) return; $('#custInput').value = ''; customerSays(c, v);
+    if (!v || !c) return; $('#custInput').value = '';
+    if (c.live) { await relay(c, 'customer', v); pollRooms(); } else customerSays(c, v);
   };
   $('#custInput').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('#custSend').click(); };
   $('#agentSend').onclick = () => {
@@ -330,6 +378,55 @@
     renderAll(); requestCopilot(c);
   };
   $('#resetBtn').onclick = () => load();
+
+  // ── 실시간 고객 상담방 ──────────────────
+  $('#liveBtn').onclick = async () => {
+    const r = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'create' }) }).then(x => x.json()).catch(() => ({}));
+    if (!r.ok) { alert('상담방을 만들지 못했습니다: ' + (r.error || '네트워크 오류')); return; }
+    liveN++;
+    const c = initConv({ id: `L${liveN}`, customer: `실시간 고객 ${liveN}`, lang: 'ko', booking_id: '', topic: `휴대폰 고객 · 방 ${r.room}`, verified_facts: [], messages: [], issue_log: [] }, Date.now());
+    c.live = r.room; c.roomSeen = 0;
+    convs.push(c); activeId = c.id;
+    renderAll(); showQr(r.room);
+  };
+
+  function showQr(room) {
+    const url = `${location.origin}/c.html?room=${room}`;
+    $('#qrCode').textContent = room; $('#qrLink').value = url; $('#qrOpen').href = url;
+    try {
+      const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+      $('#qrBox').innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2 });
+    } catch { $('#qrBox').innerHTML = '<span class="muted">QR 생성 실패 — 주소를 사용하세요</span>'; }
+    $('#qrCopy').onclick = () => navigator.clipboard?.writeText(url);
+    $('#qrDlg').showModal();
+  }
+
+  let polling = false;
+  async function pollRooms() {
+    if (polling) return; polling = true;
+    try {
+      for (const c of convs.filter(x => x.live)) {
+        const r = await fetch(`/api/room?room=${c.live}&since=${c.roomSeen}`, { cache: 'no-store' }).then(x => x.json()).catch(() => null);
+        if (!r?.ok) continue;
+        c.roomSeen = r.n;
+        const incomingTexts = r.events.filter(e => e.from === 'customer').map(e => e.text);
+        if (!incomingTexts.length) continue;
+        incomingTexts.forEach(t => c.messages.push({ role: 'customer', text: t }));
+        c.version++;
+        if (!c.awaiting) { c.awaiting = true; c.awaitingSince = Date.now(); }
+        c.compare = null; c.draftHistory = [];
+        renderAll(); requestCopilot(c);
+      }
+    } finally { polling = false; }
+  }
+  setInterval(() => { if (!document.hidden && convs.some(x => x.live)) pollRooms(); }, 2000);
+
+  // Ctrl/Cmd + Enter = 승인 후 발송
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && document.activeElement?.id !== 'custInput' && document.activeElement?.id !== 'agentInput') {
+      const b = $('#approveBtn'); if (b && !b.disabled) { e.preventDefault(); b.click(); }
+    }
+  });
   $('#rulesBtn').onclick = () => $('#rulesDlg').showModal();
   $('#domainSel').onchange = e => { domainId = e.target.value; history.replaceState(null, '', `?domain=${domainId}`); load(); };
 

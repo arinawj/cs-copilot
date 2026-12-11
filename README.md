@@ -40,6 +40,11 @@ Node.js 18 이상이 필요하고, 설치할 의존 패키지는 없습니다.
 2. Environment Variables에 `ANTHROPIC_API_KEY`를 넣습니다. 필요하면 `CLAUDE_MODEL`, `DAILY_CAP`도 넣습니다.
 3. 배포 주소의 `/`는 상담원 화면이고, `/eval.html`은 평가 기록입니다.
 
+### 실시간 고객 상담방(선택)
+- Vercel 프로젝트에 **Upstash for Redis(무료)**를 연결하면 상단에 「실시간 고객(QR)」 버튼이 생깁니다. 다른 사람이 휴대폰으로 QR 주소(`/c.html?room=코드`)에 들어가 고객으로 채팅하고, 상담원 화면에서 AI 초안을 승인해 답합니다.
+- 환경변수 `KV_REST_API_URL`/`KV_REST_API_TOKEN`(또는 `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`)은 연결하면 자동으로 들어갑니다. 상담방 메시지는 24시간 뒤 자동 삭제됩니다.
+- 로컬 개발: `FAKE_STORE=1 node scripts/dev-server.mjs`
+
 ### 예약 실행(GitHub Actions)
 - 저장소 Settings → Secrets and variables → Actions에 `ANTHROPIC_API_KEY`를 추가합니다.
 - `.github/workflows/eval.yml`이 4시간마다 평가를 돌리고 `results/`에 결과를 커밋합니다. 실행에 실패하면 GitHub가 실패 알림 메일을 보내고, 다음 예약 실행에서 다시 시도합니다.
