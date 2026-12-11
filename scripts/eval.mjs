@@ -151,9 +151,11 @@ async function main() {
   const stamp = run.run_id.replace(/[:.]/g, '-');
   fs.writeFileSync(path.join(dir, 'runs', `${stamp}.json`), JSON.stringify({ ...run, results, ablation, holding }, null, 1));
   fs.writeFileSync(path.join(dir, 'latest.json'), JSON.stringify({ ...run, results, ablation, holding }, null, 1));
+  // 실행 목록은 results/runs/*.json 전체에서 다시 만든다(덮어쓰기로 목록이 지워져도 복구됨)
   const histPath = path.join(dir, 'history.json');
-  const hist = fs.existsSync(histPath) ? JSON.parse(fs.readFileSync(histPath, 'utf8')) : [];
-  hist.push(run);
+  const hist = fs.readdirSync(path.join(dir, 'runs')).filter(f => f.endsWith('.json')).sort().map(f => {
+    try { const { results, ablation, holding, ...summary } = JSON.parse(fs.readFileSync(path.join(dir, 'runs', f), 'utf8')); return summary; } catch { return null; }
+  }).filter(Boolean);
   fs.writeFileSync(histPath, JSON.stringify(hist.slice(-200), null, 1));
 
   console.log(`\n${passed}/${total} cases passed · verifier caught ${caughtCount} · cost $${run.cost_usd} · ${run.duration_s}s`);
