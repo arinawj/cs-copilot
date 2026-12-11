@@ -47,7 +47,7 @@ Node.js 18 이상이 필요하고, 설치할 의존 패키지는 없습니다.
 
 ### 예약 실행(GitHub Actions)
 - 저장소 Settings → Secrets and variables → Actions에 `ANTHROPIC_API_KEY`를 추가합니다.
-- `.github/workflows/eval.yml`이 4시간마다 평가를 돌리고 `results/`에 결과를 커밋합니다. 실행에 실패하면 GitHub가 실패 알림 메일을 보내고, 다음 예약 실행에서 다시 시도합니다.
+- `.github/workflows/eval.yml`이 하루 2회(17:17, 21:17 KST) 평가를 돌리고 `results/`에 결과를 커밋합니다. 실행에 실패하면 GitHub가 실패 알림 메일을 보내고, 다음 예약 실행에서 다시 시도합니다.
 
 ## 다른 회사·업종으로 넓히기
 `config/` 아래에 같은 형식의 파일 하나를 추가하고 `config/index.js`에 등록하면 됩니다. 엔진 코드는 바꾸지 않습니다.

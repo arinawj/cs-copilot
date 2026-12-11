@@ -2,7 +2,7 @@ name: scheduled-eval
 
 on:
   schedule:
-    - cron: '17 */4 * * *'   # 4시간마다(UTC). 발표 후에는 '17 12 * * *'(매일 21:17 KST)로 바꿔 비용 절감
+    - cron: '17 8,12 * * *'   # 하루 2회: 17:17, 21:17 KST (1회 약 $0.40). 발표 후 Actions에서 Disable 권장
   workflow_dispatch: {}
 
 permissions:

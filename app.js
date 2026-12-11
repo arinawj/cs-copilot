@@ -58,7 +58,7 @@
       return;
     }
     renderAll();
-    convs.filter(c => c.awaiting).forEach(c => requestCopilot(c));
+    // 비용 절약: 처음 열 때 자동 생성하지 않음 → 상담을 선택하면 「AI 초안 준비」 버튼으로 생성
   }
 
   function initConv(c, since) {
@@ -271,7 +271,9 @@
     </div>`;
 
     const cp = c.copilot;
-    if (!cp) {
+    if (!cp && c.awaiting && !c.live) {
+      html += `<div class="card"><div class="muted" style="margin-bottom:8px">고객 메시지가 답변을 기다리고 있습니다.</div><button class="btn ai sm" id="startBtn">✦ AI 초안 준비</button></div>`;
+    } else if (!cp) {
       html += `<div class="card"><div class="muted">${c.live ? `실시간 상담방 <b>${esc(c.live)}</b> · 고객 메시지를 기다리는 중 <button class="btn ghost sm" id="reQr">QR 다시 보기</button>` : '고객의 새 메시지가 오면 AI가 판단·조사·초안을 준비합니다.'}</div></div>`;
     } else if (cp.status === 'loading' && !cp.result) {
       html += `<div class="card"><div class="loading"><span class="spinner"></span>판단 → 조사(도구 호출) → 작성 → 검증 중…</div><div class="muted" style="margin-top:6px">그사이 왼쪽에서 다른 상담을 처리하세요.</div></div>`;
@@ -361,6 +363,8 @@
     el.innerHTML = html;
 
     // 이벤트
+    const sb = $('#startBtn');
+    if (sb) sb.onclick = () => requestCopilot(c);
     const rq = $('#reQr');
     if (rq) rq.onclick = () => showQr(c.live);
     const nr = $('#noReplyBtn');
