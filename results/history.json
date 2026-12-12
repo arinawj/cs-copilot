@@ -216,5 +216,54 @@
   "retries_or_errors": [],
   "errors": 0,
   "duration_s": 225
+ },
+ {
+  "run_id": "2026-12-12T01:31:59.829Z",
+  "trigger": "schedule",
+  "engine": "claude-haiku-4-5",
+  "cases_passed": 9,
+  "cases_total": 12,
+  "metrics": {
+   "쟁점관계": {
+    "pass": 4,
+    "total": 5
+   },
+   "새증빙": {
+    "pass": 5,
+    "total": 5
+   },
+   "분류": {
+    "pass": 6,
+    "total": 6
+   },
+   "응대단계": {
+    "pass": 3,
+    "total": 3
+   },
+   "도구호출": {
+    "pass": 4,
+    "total": 4
+   },
+   "금지표현0": {
+    "pass": 12,
+    "total": 12
+   },
+   "검증통과": {
+    "pass": 10,
+    "total": 12
+   }
+  },
+  "verifier_caught": 7,
+  "avg_draft_seconds": 18.3,
+  "usage": {
+   "calls": 74,
+   "input": 249596,
+   "output": 27631
+  },
+  "cost_usd": 0.3878,
+  "cost_per_case_usd": 0.0323,
+  "retries_or_errors": [],
+  "errors": 0,
+  "duration_s": 247
  }
 ]
